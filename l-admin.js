@@ -14,6 +14,9 @@
     approved: '已成交', rejected: '未成交', invalid: '無效'
   });
   const queues = Object.freeze({main: '直流', second: '二篩'});
+  const sources = Object.freeze({FB: 'source-facebook', TikTok: 'source-tiktok'});
+  const statusCounts = Object.freeze(['new','contacted','line_added','approved','invalid']);
+  const countFields = Object.freeze(['total','main','second',...statusCounts]);
   const dateFormat = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit'});
   const timeFormat = new Intl.DateTimeFormat('zh-TW', {timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
   const numberFormat = new Intl.NumberFormat('zh-TW');
@@ -21,6 +24,7 @@
   const login = byId('login-panel'), activation = byId('activation-panel'), workspace = byId('workspace');
   const loginMessage = byId('login-message'), loginSubmit = byId('login-submit');
   const detail = byId('detail'), details = byId('detail-items');
+  const detailAttribution = byId('detail-attribution'), detailDevice = byId('detail-device');
   const orders = byId('orders'), listStatus = byId('list-status');
   const previous = byId('previous'), next = byId('next');
   const quickDates = [...document.querySelectorAll('[data-days]')];
@@ -64,6 +68,9 @@
   function clearDetail() {
     if (detail.open) detail.close();
     details.replaceChildren();
+    detailAttribution.replaceChildren();
+    detailDevice.replaceChildren();
+    byId('detail-device-section').hidden = true;
   }
 
   function clearOrders() {
@@ -71,7 +78,7 @@
     request = null;
     clearDetail();
     orders.replaceChildren();
-    ['total-count','main-count','second-count'].forEach(id => { byId(id).textContent = '—'; });
+    countFields.forEach(key => { byId(key + '-count').textContent = '—'; });
     listStatus.textContent = '';
     previous.disabled = next.disabled = true;
   }
@@ -86,7 +93,7 @@
     byId('new-password').value = byId('confirm-password').value = byId('login-password').value = '';
     page = lastPage = 1;
     byId('page-label').textContent = '第 1 頁';
-    byId('query').value = byId('status').value = byId('queue').value = '';
+    byId('query').value = byId('status').value = byId('queue').value = byId('source').value = '';
     filters = null;
     applyQuickDate('1');
     clearOrders();
@@ -154,6 +161,7 @@
     return {
       p_from: new Date(from).toISOString(), p_to: new Date(to).toISOString(),
       p_queue: byId('queue').value || null, p_status: byId('status').value || null,
+      p_source: byId('source').value || null,
       p_query: byId('query').value.trim() || null
     };
   }
@@ -167,22 +175,49 @@
   const valueOrDash = value => value == null || value === '' ? '—' : value;
   const statusName = status => Object.hasOwn(labels, status) ? labels[status] : valueOrDash(status);
   const displayTime = date => date && Number.isFinite(Date.parse(date)) ? timeFormat.format(new Date(date)) : '—';
+  const stringField = value => typeof value === 'string' ? value.trim() : '';
+
+  function adFields(row) {
+    const value = row.attribution ?? {};
+    return Object.fromEntries(['platform','domain','version','campaignId','adsetId','adName','adId','placement']
+      .map(key => [key, stringField(value[key])]));
+  }
+
+  function detailPairs(parent, pairs, fallback = '未填') {
+    for (const [label,value] of pairs) {
+      const pair = create('div');
+      const shown = value == null || value === '' ? fallback : value;
+      pair.append(create('dt',label),create('dd',shown));
+      parent.append(pair);
+    }
+  }
 
   function showDetail(row) {
     if (!activeUser) return;
     clearDetail();
-    [
-      ['版本','L 版'], ['所屬列表',queues[row.queue]], ['進件時間',displayTime(row.created_at)],
-      ['客戶姓名',row.full_name], ['手機號碼',row.phone], ['年齡',row.age],
-      ['需求金額',row.amount], ['是否為警示戶／告誡戶',row.bank_status], ['訂單狀態',statusName(row.status)],
-      ['LINE 連結',row.line_clicked === true ? '已點擊' : (row.line_clicked === false ? '未點擊' : null)],
-      ['甲方編號',row.client_copy_number]
-    ].forEach(([label,value]) => {
-      const pair = create('div');
-      pair.append(create('dt',label),create('dd',valueOrDash(value)));
-      details.append(pair);
-    });
+    const attribution = adFields(row);
+    const version = attribution.version || 'D項目L版本';
+    byId('detail-heading').textContent = (row.full_name || '客戶') + '｜詳細資料';
+    detailPairs(details, [
+      ['提交時間',displayTime(row.created_at)], ['目前狀態',statusName(row.status)],
+      ['案件類型',row.queue === 'second' ? 'X貸款' : '貸款'], ['所屬列表',queues[row.queue]], ['來源版本',version],
+      ['姓名',row.full_name], ['電話',row.phone], ['年齡',row.age],
+      ['需求金額',row.amount], ['是否為警示戶/告誡戶',row.bank_status],
+      ['LINE 點擊',row.line_clicked === true ? '已點擊加入 LINE' : (row.line_clicked === false ? '尚未點擊' : null)],
+      ['廣告來源',Object.hasOwn(sources,row.traffic_source) ? row.traffic_source : '未識別']
+    ]);
+    detailPairs(detailAttribution, [
+      ['來源平台',attribution.platform], ['來源域名',attribution.domain], ['來源版本',version],
+      ['廣告系列ID',attribution.campaignId], ['廣告組ID',attribution.adsetId],
+      ['來源廣告',attribution.adName], ['廣告ID',attribution.adId], ['展示位置',attribution.placement]
+    ], '未提供');
+    const device = stringField(row.device_type), browser = stringField(row.browser_name);
+    if (device || browser) {
+      detailPairs(detailDevice, [['設備',device],['瀏覽器',browser]], '未提供');
+      byId('detail-device-section').hidden = false;
+    }
     detail.showModal();
+    detail.querySelector('.detail-body').scrollTop = 0;
   }
 
   function renderOrders(items) {
@@ -195,10 +230,19 @@
       const item = create('li','','order-row');
       const body = create('div');
       const title = create('div','','order-name');
-      title.append(create('strong',valueOrDash(row.full_name)),create('span','L版','tag'),create('span','所屬：' + queues[row.queue],'tag neutral'),create('span',statusName(row.status),'tag neutral'));
+      title.append(create('strong',valueOrDash(row.full_name)),create('span',row.queue === 'second' ? 'X貸款' : '貸款','tag neutral'),create('span','L版','tag'),create('span','所屬：' + queues[row.queue],'tag neutral'),create('span',statusName(row.status),'tag neutral'));
+      if (row.line_clicked === true) title.append(create('span','已點 LINE','tag line-tag'));
+      if (Object.hasOwn(sources,row.traffic_source)) title.append(create('span',row.traffic_source,'tag ' + sources[row.traffic_source]));
       const meta = create('div','','order-meta');
-      meta.append(create('span','手機 ' + valueOrDash(row.phone)),create('span','需求 ' + valueOrDash(row.amount)),create('span',displayTime(row.created_at)));
-      body.append(title,meta);
+      meta.append(create('span','年齡 ' + valueOrDash(row.age)),create('span','手機 ' + valueOrDash(row.phone)),create('span','需求金額 ' + valueOrDash(row.amount)),create('span','警示戶 ' + valueOrDash(row.bank_status)));
+      const attribution = adFields(row);
+      const ads = create('div','','order-attribution');
+      for (const [label,value] of [['來源廣告',attribution.adName],['廣告ID',attribution.adId]]) {
+        const pair = create('span','','attribution-item');
+        pair.append(create('span',label,'attribution-label'),create('span',value || '未提供',value ? 'attribution-value' : 'attribution-missing'));
+        ads.append(pair);
+      }
+      body.append(title,meta,ads,create('div',displayTime(row.created_at),'order-time'));
       const button = create('button','查看詳情','secondary');
       button.type = 'button';
       if (row.full_name) button.setAttribute('aria-label','查看 ' + row.full_name + ' 的訂單詳情');
@@ -214,6 +258,7 @@
     return data && isCount(data.total) && isCount(data.main) && isCount(data.second)
       && data.main + data.second === data.total && Array.isArray(data.items)
       && data.items.length <= pageSize && data.items.length <= data.total
+      && (data.by_status == null || statusCounts.every(key => isCount(data.by_status[key]) && data.by_status[key] <= data.total))
       && data.items.every(row => row && Object.hasOwn(queues, row.queue));
   }
 
@@ -224,7 +269,7 @@
     request = controller;
     listStatus.textContent = '正在讀取…';
     try {
-      const {data,error} = await client.rpc('d_l_staff_orders_v1', {...filters,p_offset:(targetPage - 1) * pageSize}).abortSignal(controller.signal);
+      const {data,error} = await client.rpc('d_l_staff_orders_v2', {...filters,p_offset:(targetPage - 1) * pageSize}).abortSignal(controller.signal);
       if (request !== controller || !activeUser) return;
       if (error?.code === '42501' || error?.code === 'PGRST301' || error?.code === 'PGRST303') {
         await signOutLocal();
@@ -240,6 +285,7 @@
       page = targetPage;
       renderOrders(data.items);
       for (const key of ['total','main','second']) byId(key + '-count').textContent = numberFormat.format(data[key]);
+      for (const key of statusCounts) byId(key + '-count').textContent = data.by_status ? numberFormat.format(data.by_status[key]) : '—';
       listStatus.textContent = '共 ' + numberFormat.format(data.total) + ' 筆';
       byId('page-label').textContent = '第 ' + page + '／' + lastPage + ' 頁';
       previous.disabled = page <= 1;
@@ -273,7 +319,7 @@
   previous.addEventListener('click', () => { if (page > 1) void loadOrders(page - 1); });
   next.addEventListener('click', () => { if (page < lastPage) void loadOrders(page + 1); });
   byId('close-detail').addEventListener('click', clearDetail);
-  detail.addEventListener('close', () => details.replaceChildren());
+  detail.addEventListener('close', () => { if (!detail.open) clearDetail(); });
 
   byId('login-form').addEventListener('submit', async event => {
     event.preventDefault();

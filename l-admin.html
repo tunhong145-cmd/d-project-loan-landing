@@ -7,9 +7,9 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src https://sfiflidnsrdotoidvcmh.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>L 版員工後台｜客戶資料管理台</title>
-  <link rel="stylesheet" href="./l-admin.css?v=20261201">
+  <link rel="stylesheet" href="./l-admin.css?v=20261201-attribution">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous" defer></script>
-  <script src="./l-admin.js?v=20261201" defer></script>
+  <script src="./l-admin.js?v=20261201-attribution" defer></script>
 </head>
 <body>
   <aside class="sidebar" aria-label="員工工作區">
@@ -57,6 +57,11 @@
       </div>
       <dl class="statistics" aria-label="目前篩選結果">
         <div><dt>L 版總訂單</dt><dd id="total-count">—</dd></div>
+        <div><dt>新客戶</dt><dd id="new-count">—</dd></div>
+        <div><dt>已聯繫</dt><dd id="contacted-count">—</dd></div>
+        <div><dt>已加 LINE</dt><dd id="line_added-count">—</dd></div>
+        <div><dt>已成交</dt><dd id="approved-count">—</dd></div>
+        <div><dt>無效</dt><dd id="invalid-count">—</dd></div>
         <div><dt>所屬：直流</dt><dd id="main-count">—</dd></div>
         <div><dt>所屬：二篩</dt><dd id="second-count">—</dd></div>
       </dl>
@@ -72,9 +77,10 @@
           <label>結束日期<input type="date" id="date-to" required></label>
           <label>所屬列表<select id="queue"><option value="">全部</option><option value="main">直流</option><option value="second">二篩</option></select></label>
           <label>狀態<select id="status"><option value="">全部</option><option value="new">新客戶</option><option value="contacted">已聯繫</option><option value="line_added">已加 LINE</option><option value="approved">已成交</option><option value="rejected">未成交</option><option value="invalid">無效</option></select></label>
-          <label class="search">訂單搜尋<input type="search" id="query" maxlength="80" placeholder="姓名 / 手機 / 年齡 / 金額" autocomplete="off"></label>
-          <button type="submit">套用篩選</button>
-          <button class="secondary" type="button" id="refresh">重新整理</button>
+          <label>廣告來源<select id="source"><option value="">全部來源</option><option value="fb">FB</option><option value="tiktok">TikTok</option><option value="unknown">未識別</option></select></label>
+          <label class="search">訂單搜尋<input type="search" id="query" maxlength="80" placeholder="姓名 / 手機 / 年齡 / 金額 / 來源廣告 / 廣告ID" autocomplete="off"></label>
+          <button type="submit">搜尋</button>
+          <button class="secondary" type="button" id="refresh">刷新本頁</button>
         </div>
       </form>
       <section class="panel order-panel" aria-labelledby="orders-heading">
@@ -90,7 +96,17 @@
   </main>
   <dialog id="detail" aria-labelledby="detail-heading">
     <div class="dialog-head"><h2 id="detail-heading">L 版訂單詳情</h2><button class="secondary" type="button" id="close-detail">關閉</button></div>
-    <dl id="detail-items"></dl>
+    <div class="detail-body">
+      <dl id="detail-items"></dl>
+      <section class="detail-section" aria-labelledby="detail-attribution-heading">
+        <h3 id="detail-attribution-heading">廣告來源信息</h3>
+        <dl id="detail-attribution"></dl>
+      </section>
+      <section class="detail-section" id="detail-device-section" aria-labelledby="detail-device-heading" hidden>
+        <h3 id="detail-device-heading">提交裝置信息</h3>
+        <dl id="detail-device"></dl>
+      </section>
+    </div>
   </dialog>
 </body>
 </html>
