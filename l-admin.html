@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src https://sfiflidnsrdotoidvcmh.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>L 版員工後台｜客戶資料管理台</title>
+  <link rel="stylesheet" href="./l-admin.css?v=20261201">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous" defer></script>
+  <script src="./l-admin.js?v=20261201" defer></script>
+</head>
+<body>
+  <aside class="sidebar" aria-label="員工工作區">
+    <span class="brand-mark" aria-hidden="true">D</span>
+    <div class="brand">客戶資料管理台<small>員工工作區</small></div>
+    <span class="active-nav" id="section-nav" aria-current="page" hidden>L 版訂單</span>
+    <div class="sidebar-account" id="sidebar-account" hidden>
+      <span id="signed-in-email"></span>
+      <button class="secondary" id="sign-out" type="button">登出</button>
+    </div>
+  </aside>
+  <main>
+    <section class="panel login" id="login-panel" aria-labelledby="login-heading">
+      <h1 id="login-heading">L 版員工登入</h1>
+      <p class="muted">請使用管理員邀請的員工信箱登入。</p>
+      <p id="login-message" role="alert">正在載入登入服務…</p>
+      <form id="login-form" method="post">
+        <label for="login-email">員工信箱</label>
+        <input type="email" id="login-email" autocomplete="username" maxlength="254" required>
+        <label for="login-password">密碼</label>
+        <input type="password" id="login-password" autocomplete="current-password" required>
+        <button id="login-submit" type="submit" disabled>登入</button>
+      </form>
+      <p class="muted help">忘記密碼或邀請已失效？請聯繫管理員。</p>
+    </section>
+    <section class="panel login" id="activation-panel" aria-labelledby="activation-heading" hidden>
+      <h1 id="activation-heading">設定員工密碼</h1>
+      <p class="muted">建議使用至少 12 個字元的獨立密碼，勿與其他帳號共用。</p>
+      <p id="activation-message" role="alert"></p>
+      <form id="activation-form" method="post">
+        <label for="new-password">新密碼</label>
+        <input type="password" id="new-password" autocomplete="new-password" required>
+        <label for="confirm-password">確認新密碼</label>
+        <input type="password" id="confirm-password" autocomplete="new-password" required>
+        <div class="actions">
+          <button type="submit" id="activation-submit">設定密碼</button>
+          <button type="button" class="secondary" id="activation-cancel">取消</button>
+        </div>
+      </form>
+    </section>
+    <section id="workspace" aria-labelledby="workspace-heading" hidden>
+      <div class="page-title">
+        <div><h1 id="workspace-heading">L 版訂單</h1><p class="muted">僅顯示 L 版訂單，不變更原本所屬列表。</p></div>
+        <span class="badge">唯讀</span>
+      </div>
+      <dl class="statistics" aria-label="目前篩選結果">
+        <div><dt>L 版總訂單</dt><dd id="total-count">—</dd></div>
+        <div><dt>所屬：直流</dt><dd id="main-count">—</dd></div>
+        <div><dt>所屬：二篩</dt><dd id="second-count">—</dd></div>
+      </dl>
+      <form method="post" class="panel filters" id="filters" aria-label="篩選訂單">
+        <div class="quick-dates" aria-label="快速選擇日期">
+          <button type="button" class="secondary" data-days="1" aria-pressed="true">當日</button>
+          <button type="button" class="secondary" data-days="yesterday" aria-pressed="false">昨日</button>
+          <button type="button" class="secondary" data-days="7" aria-pressed="false">近 7 日</button>
+          <button type="button" class="secondary" data-days="30" aria-pressed="false">近 30 日</button>
+        </div>
+        <div class="filter-controls">
+          <label>開始日期<input type="date" id="date-from" required></label>
+          <label>結束日期<input type="date" id="date-to" required></label>
+          <label>所屬列表<select id="queue"><option value="">全部</option><option value="main">直流</option><option value="second">二篩</option></select></label>
+          <label>狀態<select id="status"><option value="">全部</option><option value="new">新客戶</option><option value="contacted">已聯繫</option><option value="line_added">已加 LINE</option><option value="approved">已成交</option><option value="rejected">未成交</option><option value="invalid">無效</option></select></label>
+          <label class="search">訂單搜尋<input type="search" id="query" maxlength="80" placeholder="姓名 / 手機 / 年齡 / 金額" autocomplete="off"></label>
+          <button type="submit">套用篩選</button>
+          <button class="secondary" type="button" id="refresh">重新整理</button>
+        </div>
+      </form>
+      <section class="panel order-panel" aria-labelledby="orders-heading">
+        <div class="list-head"><h2 id="orders-heading">訂單列表</h2><span id="list-status" role="status"></span></div>
+        <ul id="orders"></ul>
+        <div class="pagination" aria-label="訂單分頁">
+          <button class="secondary" id="previous" type="button" disabled>上一頁</button>
+          <span id="page-label">第 1 頁</span>
+          <button class="secondary" id="next" type="button" disabled>下一頁</button>
+        </div>
+      </section>
+    </section>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-heading">
+    <div class="dialog-head"><h2 id="detail-heading">L 版訂單詳情</h2><button class="secondary" type="button" id="close-detail">關閉</button></div>
+    <dl id="detail-items"></dl>
+  </dialog>
+</body>
+</html>

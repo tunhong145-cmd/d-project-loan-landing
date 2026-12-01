@@ -841,9 +841,31 @@
         }
         return;
       }
-      await client.auth.getSession();
+      const { data: authState } = await client.auth.getSession();
       const { data } = await client.auth.getUser();
       if (!data.user) return;
+      // This is only a UI gate; Supabase enforces order access independently.
+      let tokenRole;
+      try {
+        const segment = authState?.session?.access_token?.split('.')[1];
+        const base = segment.replace(/-/g, '+').replace(/_/g, '/');
+        const bytes = Uint8Array.from(atob(base), c => c.charCodeAt(0));
+        tokenRole = JSON.parse(new TextDecoder().decode(bytes)).role;
+      } catch {
+        const message = document.getElementById('login-msg');
+        if (message) message.textContent = '無法確認登入身分，請重新登入。';
+        return;
+      }
+      if (tokenRole === 'd_l_staff' || data.user.role === 'd_l_staff') {
+        const message = document.getElementById('login-msg');
+        if (message) {
+          const link = document.createElement('a');
+          link.href = './l-admin.html';
+          link.textContent = '前往 L 版員工登入';
+          message.replaceChildren('此帳號不適用於總後台。', link);
+        }
+        return;
+      }
       document.getElementById('login-panel').classList.add('hidden');
       document.getElementById('app-panel').classList.remove('hidden');
       document.getElementById('user-bar').classList.remove('hidden');
