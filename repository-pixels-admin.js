@@ -5,7 +5,6 @@
   const versions = Object.freeze(['C','F','G','I','K','L']);
   const sites = [
     {id:'main',name:'主倉庫X',domain:'azimutha.top',versions},
-    {id:'copy12',name:'複製倉庫十二',domain:'tunhong145-cmd.github.io',pendingDomain:true,versions},
     {id:'copy13',name:'複製倉庫十三',domain:'halcyonqv.top',pendingDomain:false,versions},
     {id:'copy14',name:'複製倉庫十四',domain:'tunhong145-cmd.github.io',pendingDomain:true,versions},
     {id:'copy15',name:'複製倉庫十五',domain:'tunhong145-cmd.github.io',pendingDomain:true,versions},
