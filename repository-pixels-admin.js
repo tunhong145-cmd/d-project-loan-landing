@@ -5,8 +5,6 @@
   const versions = Object.freeze(['C','F','G','I','K','L']);
   const sites = [
     {id:'main',name:'主倉庫X',domain:'azimutha.top',versions},
-    {id:'copy14',name:'複製倉庫十四',domain:'tunhong145-cmd.github.io',pendingDomain:true,versions},
-    {id:'copy17',name:'複製倉庫十七',domain:'tunhong145-cmd.github.io',pendingDomain:true,versions},
     {id:'copy19',name:'複製倉庫十九',domain:'tunhong145-cmd.github.io',pendingDomain:true,versions},
     {id:'copy20',name:'複製倉庫二十',domain:'tunhong145-cmd.github.io',pendingDomain:true,versions},
     {id:'copy21',name:'複製倉庫二十一',domain:'tunhong145-cmd.github.io',pendingDomain:true,versions},
@@ -19,7 +17,9 @@
     {id:'copy28',name:'複製倉庫二十八',domain:'tunhong145-cmd.github.io',pendingDomain:true,staged:true,versions},
     {id:'copy29',name:'複製倉庫二十九',domain:'tunhong145-cmd.github.io',pendingDomain:true,staged:true,versions},
     {id:'copy30',name:'複製倉庫三十',domain:'tunhong145-cmd.github.io',pendingDomain:true,staged:true,versions},
-    {id:'copy31',name:'複製倉庫三十一',domain:'tunhong145-cmd.github.io',pendingDomain:true,staged:true,versions}
+    {id:'copy31',name:'複製倉庫三十一',domain:'tunhong145-cmd.github.io',pendingDomain:true,staged:true,versions},
+    {id:'copy32',name:'複製倉庫三十二',domain:'tunhong145-cmd.github.io',pendingDomain:true,staged:true,versions},
+    {id:'copy33',name:'複製倉庫三十三',domain:'tunhong145-cmd.github.io',pendingDomain:true,staged:true,versions}
   ];
   const siteVariants = new Map(sites.map(site => [site.id,new Set(site.versions)]));
   const displayVersion = v => v === 'E' ? 'M' : v;
